@@ -1,0 +1,7 @@
+# Regras só desta pasta: aqui o print é permitido, porque são programas de treino.
+# No app (lib/) ele continua sendo avisado, porque não deve ir para produção.
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    avoid_print: false
