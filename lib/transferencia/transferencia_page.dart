@@ -1,4 +1,5 @@
 import 'package:carteira_app/comum/dinheiro_utils.dart';
+import 'package:carteira_app/extrato/lancamento_dto.dart';
 import 'package:flutter/material.dart';
 
 class TransferenciaPage extends StatefulWidget {
@@ -60,28 +61,50 @@ class _TransferenciaPageState extends State<TransferenciaPage> {
     return null;
   }
 
-  void _transferir() {
-    // validate() chama todos os validators e mostra os erros embaixo dos campos.
-    // O "!" diz ao compilador: "garanto que aqui não é nulo". Use com cuidado.
+  // Virou async porque espera a resposta da pergunta de confirmação.
+  Future<void> _transferir() async {
     if (!_formKey.currentState!.validate()) {
       return; // algum campo está errado: não continua
     }
 
     // Aqui o "!" é seguro, porque o validator já recusou o valor nulo.
     final centavos = lerCentavos(_valorController.text)!;
-
-    // trim: quem digitou só espaços conta como "sem descrição".
+    final conta = _contaController.text;
     final descricao = _descricaoController.text.trim();
 
-    // SnackBar = o aviso que sobe no rodapé e some sozinho.
-    // Ainda não transfere de verdade: isso é a etapa 9.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          descricao.isEmpty
-              ? '${formatarCentavos(centavos)} para a conta ${_contaController.text}'
-              : '${formatarCentavos(centavos)} para a conta ${_contaController.text}: $descricao',
-        ),
+    // showDialog abre uma janelinha e devolve o que o botão mandar no pop.
+    // <bool> = esperamos true ou false.
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmar transferência?'),
+        content: Text('${formatarCentavos(centavos)} para a conta $conta'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+
+    // Tocar fora da janelinha devolve null. Por isso "!= true", e não "== false".
+    if (confirmou != true || !mounted) {
+      return;
+    }
+
+    // pop = tira esta tela da pilha e entrega o resultado para quem abriu.
+    Navigator.pop(
+      context,
+      LancamentoDTO(
+        descricao: descricao.isEmpty
+            ? 'Transferência para a conta $conta'
+            : descricao,
+        centavos: -centavos, // negativo, porque o dinheiro saiu
       ),
     );
   }
