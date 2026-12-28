@@ -1,4 +1,14 @@
 {
   "dart.flutterSdkPath": "C:\\src\\flutter",
-  "editor.formatOnSave": true
+  "editor.formatOnSave": true,
+
+  // Enter mantém o recuo da linha de cima e entra um nível depois de "{" ou "(".
+  "editor.autoIndent": "full",
+
+  // A lista de sugestões continua, mas só o Tab aceita. O Enter sempre pula linha.
+  "editor.acceptSuggestionOnEnter": "off",
+  "editor.acceptSuggestionOnCommitCharacter": false,
+
+  // Desliga o texto cinza que tenta completar o código sozinho.
+  "editor.inlineSuggest.enabled": false
 }
