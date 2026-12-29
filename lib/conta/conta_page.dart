@@ -9,6 +9,9 @@ import 'package:carteira_app/login/login_page.dart';
 import 'package:carteira_app/login/sessao_dto.dart';
 import 'package:carteira_app/transferencia/transferencia_page.dart';
 import 'package:flutter/material.dart';
+import 'package:carteira_app/comum/data_utils.dart';
+import 'package:carteira_app/conta/conta_dto.dart';
+import 'package:carteira_app/conta/conta_repository.dart';
 
 class ContaPage extends StatefulWidget {
   final SessaoDTO sessao; // vem do login
@@ -25,9 +28,13 @@ class _ContaPageState extends State<ContaPage> {
   late final ContaService _contaService;
 
   bool _carregando = true;
+  bool _saindo = false; // true depois do toque em Sair
   String? _erro;
-  int _saldo = 0; // agora quem sabe o saldo é a carteira, não uma soma do app
-  List<LancamentoDTO> _extrato = [];
+  ContaDTO? _conta; // nulo enquanto não houver nada para mostrar
+
+  // ?. = "se _conta for nula, pare e devolva nulo". Aí o ?? dá o valor padrão.
+  int get _saldo => _conta?.saldo ?? 0;
+  List<LancamentoDTO> get _extrato => _conta?.extrato ?? const [];
 
   int get _entrou => _extrato
       .where((lancamento) => lancamento.entrou)
@@ -40,42 +47,54 @@ class _ContaPageState extends State<ContaPage> {
   // initState = o ngOnInit do Angular: roda UMA vez, quando a tela nasce.
   // Não pode ser async, então ele só dispara o _carregar e segue.
   @override
+  @override
   void initState() {
     super.initState();
-    _contaService = ContaService(ApiClient(token: widget.sessao.token));
+    _contaService = ContaService(
+      ApiClient(token: widget.sessao.token),
+      const ContaRepository(),
+    );
     _carregar();
   }
 
   Future<void> _carregar() async {
     final usuarioId = widget.sessao.usuarioId;
     try {
-      // Sem await: os dois pedidos saem JUNTOS. É o forkJoin do RxJS.
-      final pedidoDoSaldo = _contaService.buscarSaldo(usuarioId);
-      final pedidoDoExtrato = _contaService.buscarExtrato(usuarioId);
-      // Espera os dois. Se um falhar, o erro cai no catch, aqui embaixo.
-      await Future.wait([pedidoDoSaldo, pedidoDoExtrato]);
-      // Já chegaram, então estes await respondem na hora.
-      final saldo = await pedidoDoSaldo;
-      final extrato = await pedidoDoExtrato;
+      // 1. O que está no celular aparece na hora.
+      if (_conta == null) {
+        final guardada = await _contaService.buscarGuardada(usuarioId);
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _conta = guardada;
+        });
+      }
 
-      if (!mounted) {
+      // 2. Enquanto a pessoa já lê, buscamos o que há de novo.
+      final nova = await _contaService.buscarNova(usuarioId);
+      // Saiu durante a espera? Não grave: o Sair acabou de apagar tudo.
+      if (!mounted || _saindo) {
         return;
       }
       setState(() {
-        _saldo = saldo;
-        _extrato = extrato;
+        _conta = nova;
         _erro = null;
         _carregando = false;
       });
+
+      // 3. Guarda para a próxima vez.
+      await _contaService.guardar(usuarioId, nova);
     } on ApiException catch (erro) {
-      if (!mounted) {
+      if (!mounted || _saindo) {
         return;
       }
       // 401 = o token venceu (ele dura 30 minutos). Precisa entrar de novo.
       if (erro.status == 401) {
-        _sair();
+        _irParaLogin();
         return;
       }
+      // _conta fica como está: melhor um dado velho, com aviso, do que nada.
       setState(() {
         _erro = erro.mensagem;
         _carregando = false;
@@ -86,12 +105,21 @@ class _ContaPageState extends State<ContaPage> {
   void _tentarDeNovo() {
     setState(() {
       _carregando = true;
+      _erro = null; // sem erro e sem conta, a tela mostra o "carregando"
     });
     _carregar();
   }
 
-  // Esquecer o token é sair: ele só existe na memória, dentro desta tela.
-  void _sair() {
+  // Sair apaga os dados do celular. O token some junto com esta tela.
+  Future<void> _sair() async {
+    _saindo = true; // sem setState, porque nada muda na tela
+    await _contaService.esquecerTudo();
+    if (mounted) {
+      _irParaLogin();
+    }
+  }
+
+  void _irParaLogin() {
     Navigator.pushReplacement<void, void>(
       context,
       MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -156,14 +184,16 @@ class _ContaPageState extends State<ContaPage> {
 
   // Toda tela que busca dados tem três caras: carregando, erro e pronta.
   Widget _montarCorpo() {
-    if (_carregando) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Carregando'),
-      );
-    }
-
+    final conta = _conta;
     final erro = _erro;
-    if (erro != null) {
+
+    // Nada para mostrar ainda: ou está carregando, ou deu erro.
+    if (conta == null) {
+      if (erro == null) {
+        return const Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Carregando'),
+        );
+      }
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -179,9 +209,22 @@ class _ContaPageState extends State<ContaPage> {
       );
     }
 
+    // Há dados, novos ou guardados. A data diz de quando eles são.
+
     return Column(
       children: [
         SaldoCard(saldo: _saldo),
+        if (erro != null)
+          Text(
+            '$erro. Puxe para tentar de novo',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        Text(
+          _carregando
+              ? 'Atualizando... Dados de ${formatarDataHora(conta.atualizadoEm)}'
+              : 'Atualizado em ${formatarDataHora(conta.atualizadoEm)}',
+        ),
+        const SizedBox(height: 8),
         // A carteira manda só os 20 mais novos, então o resumo é só deles.
         const Text('Nos últimos lançamentos'),
         Padding(

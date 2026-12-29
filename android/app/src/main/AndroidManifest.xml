@@ -2,7 +2,9 @@
     <!-- Permissão para usar a internet. Sem ela, o APK final não conversa com a API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- allowBackup false: o Android não copia o banco local, com saldo e extrato, para a nuvem. -->
     <application
+        android:allowBackup="false"
         android:label="carteira_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

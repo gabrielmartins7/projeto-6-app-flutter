@@ -23,6 +23,23 @@ class LancamentoDTO {
     );
   }
 
+  // Uma linha da tabela lancamento -> objeto.
+  factory LancamentoDTO.fromMap(Map<String, dynamic> linha) {
+    return LancamentoDTO(
+      descricao: linha['descricao'] as String,
+      centavos: linha['centavos'] as int, // no banco já está em centavos
+      criadoEm: DateTime.parse(linha['criado_em'] as String).toLocal(),
+    );
+  }
+
+  // Objeto -> linha da tabela. As chaves são os nomes das colunas.
+  Map<String, dynamic> toMap() => {
+    'descricao': descricao,
+    'centavos': centavos,
+    // Guardamos em UTC. Exemplo: "2026-12-25T12:00:00.000Z"
+    'criado_em': criadoEm.toUtc().toIso8601String(),
+  };
+
   // switch que devolve valor, como o do Java novo. O "_" é o default.
   static String _descrever(String tipo, String? pessoa) => switch (tipo) {
     'SALDO_INICIAL' => 'Saldo inicial',
