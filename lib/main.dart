@@ -1,6 +1,4 @@
-import 'package:carteira_app/conta/conta_page.dart';
-import 'package:carteira_app/login/login_page.dart';
-import 'package:carteira_app/login/sessao_notifier.dart';
+import 'package:carteira_app/rotas/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,16 +13,13 @@ class CarteiraApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // watch = leia agora e redesenhe quando mudar.
-    final sessao = ref.watch(sessaoProvider);
-
-    return MaterialApp(
+    // .router = quem escolhe a tela é o go_router. É o <router-outlet> do Angular.
+    return MaterialApp.router(
       title: 'Carteira',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      // Ninguém manda navegar: a sessão muda, e a primeira tela muda junto.
-      home: sessao == null ? const LoginPage() : const ContaPage(),
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

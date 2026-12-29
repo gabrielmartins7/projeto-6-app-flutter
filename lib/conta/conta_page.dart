@@ -4,11 +4,11 @@ import 'package:carteira_app/conta/conta_notifier.dart';
 import 'package:carteira_app/conta/saldo_card.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
 import 'package:carteira_app/extrato/lancamento_item.dart';
-import 'package:carteira_app/extrato/lancamento_page.dart';
 import 'package:carteira_app/login/sessao_notifier.dart';
-import 'package:carteira_app/transferencia/transferencia_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:carteira_app/rotas/app_router.dart';
+import 'package:go_router/go_router.dart';
 
 // Voltou a ser sem estado: agora ela só desenha o que o contaProvider diz.
 class ContaPage extends ConsumerWidget {
@@ -124,18 +124,15 @@ class ContaPage extends ConsumerWidget {
   }
 
   void _abrirDetalhe(BuildContext context, LancamentoDTO lancamento) {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => LancamentoPage(lancamento: lancamento),
-      ),
-    );
+    // push = empilha. O extra leva o objeto junto.
+    context.push(Rotas.lancamento, extra: lancamento);
   }
 
   Future<void> _abrirTransferencia(BuildContext context, int saldo) async {
-    final lancamento = await Navigator.push<LancamentoDTO>(
-      context,
-      MaterialPageRoute(builder: (context) => TransferenciaPage(saldo: saldo)),
+    // <LancamentoDTO> = o tipo do que a tela devolve ao fechar.
+    final lancamento = await context.push<LancamentoDTO>(
+      Rotas.transferencia,
+      extra: saldo,
     );
     // Sem State, o mounted vem do context. A regra é a mesma.
     if (lancamento == null || !context.mounted) {
