@@ -63,11 +63,6 @@ class ContaNotifier extends Notifier<ContaState> {
       if (!_aindaVale(sessao)) {
         return;
       }
-      // 401 = o token venceu. Basta avisar a sessão: o app volta sozinho ao login.
-      if (erro.status == 401) {
-        ref.read(sessaoProvider.notifier).expirar();
-        return;
-      }
       // Mantém a conta: melhor um dado velho, com aviso, do que nada.
       state = ContaState(conta: state.conta, erro: erro.mensagem);
     }

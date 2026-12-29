@@ -17,5 +17,6 @@ class LoginService {
   }
 }
 
-// Sem token de propósito: o login é justamente quem busca o token.
-final loginServiceProvider = Provider((ref) => const LoginService(ApiClient()));
+final loginServiceProvider = Provider(
+  (ref) => LoginService(ref.watch(apiClientProvider)),
+);

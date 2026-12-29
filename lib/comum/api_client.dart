@@ -1,8 +1,6 @@
-import 'dart:async'; // TimeoutException
-import 'dart:convert'; // jsonEncode, jsonDecode e utf8
-
-// "as http" dá um apelido: usamos http.get, e fica claro de onde vem o get.
-import 'package:http/http.dart' as http;
+import 'package:carteira_app/login/sessao_interceptor.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // O endereço da carteira. 10.0.2.2 é como o EMULADOR chama o seu computador:
 // dentro dele, "localhost" seria o próprio celular.
@@ -21,72 +19,75 @@ class ApiException implements Exception {
   const ApiException(this.mensagem, {this.status});
 }
 
-// O único lugar do app que conversa com a internet. É o papel do HttpClient do
-// Angular, já com o que faria o interceptor: pôr o token em todo pedido.
+// O único lugar do app que faz pedidos. As telas nem sabem que existe o dio.
+// O token não aparece aqui: é assunto do interceptor.
 class ApiClient {
-  final String? token; // nulo antes do login
+  final Dio dio; // o HttpClient do Angular
 
-  const ApiClient({this.token});
+  const ApiClient(this.dio);
 
-  Future<Map<String, dynamic>> get(String caminho) {
-    return _enviar(http.get(Uri.parse('$_apiUrl$caminho'), headers: _headers));
-  }
+  // <Map<String, dynamic>> = o que esperamos no corpo. O dio já lê o JSON.
+  Future<Map<String, dynamic>> get(String caminho) =>
+      _enviar(dio.get<Map<String, dynamic>>(caminho));
 
+  // data = o corpo. O dio transforma o Map em JSON sozinho.
   Future<Map<String, dynamic>> post(
     String caminho,
     Map<String, dynamic> corpo,
-  ) {
-    return _enviar(
-      http.post(
-        Uri.parse('$_apiUrl$caminho'),
-        headers: _headers,
-        body: jsonEncode(corpo), // Map do Dart -> texto JSON
-      ),
-    );
-  }
-
-  // O if dentro do Map só acrescenta a linha quando há token.
-  Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
-    if (token != null) 'Authorization': 'Bearer $token',
-  };
+  ) => _enviar(dio.post<Map<String, dynamic>>(caminho, data: corpo));
 
   // Todo pedido passa por aqui: espera a resposta e traduz os erros.
-  Future<Map<String, dynamic>> _enviar(Future<http.Response> pedido) async {
-    final http.Response resposta;
+  Future<Map<String, dynamic>> _enviar(
+    Future<Response<Map<String, dynamic>>> pedido,
+  ) async {
     try {
-      // timeout: sem ele, uma rede ruim deixaria a tela carregando para sempre.
-      resposta = await pedido.timeout(const Duration(seconds: 10));
-    } on TimeoutException {
-      throw const ApiException('A carteira demorou para responder');
-    } on http.ClientException {
-      // Servidor desligado ou celular sem internet.
-      throw const ApiException('Não foi possível conectar à carteira');
+      final resposta = await pedido;
+      return resposta.data!;
+    } on DioException catch (erro) {
+      // Como no Angular, 401 e 500 já chegam aqui como erro.
+      throw ApiException(
+        _mensagemDoErro(erro),
+        status: erro.response?.statusCode,
+      );
     }
-
-    // Diferente do Angular, o http NÃO lança erro em 401 ou 500: a gente confere.
-    if (resposta.statusCode >= 200 && resposta.statusCode < 300) {
-      return _lerJson(resposta);
-    }
-    throw ApiException(_mensagemDoErro(resposta), status: resposta.statusCode);
   }
 
-  // Texto JSON -> Map do Dart. utf8 garante os acentos certos.
-  // "as" diz ao compilador qual é o tipo, porque o JSON pode ser qualquer coisa.
-  Map<String, dynamic> _lerJson(http.Response resposta) =>
-      jsonDecode(utf8.decode(resposta.bodyBytes)) as Map<String, dynamic>;
+  String _mensagemDoErro(DioException erro) => switch (erro.type) {
+    // "||" num switch = qualquer um destes casos.
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout => 'A carteira demorou para responder',
+
+    // Chegou resposta, mas de erro (4xx ou 5xx).
+    DioExceptionType.badResponse => _lerDetalhe(erro.response?.data),
+
+    // Servidor desligado ou celular sem internet.
+    _ => 'Não foi possível conectar à carteira',
+  };
 
   // A carteira manda o motivo no campo "detail". Exemplo:
   // { "status": 401, "detail": "E-mail ou senha incorretos" }
-  String _mensagemDoErro(http.Response resposta) {
-    try {
-      final detalhe = _lerJson(resposta)['detail'];
-      if (detalhe is String) {
-        return detalhe;
-      }
-    } on FormatException {
-      // O corpo não era JSON. Cai na mensagem geral, aqui embaixo.
+  String _lerDetalhe(Object? corpo) {
+    // Lê-se: "é um Map com um detail que é texto? Então guarde em detalhe".
+    if (corpo case {'detail': final String detalhe}) {
+      return detalhe;
     }
     return 'Algo deu errado. Tente de novo';
   }
 }
+
+// UM cliente para o app inteiro, com ou sem login. Quem cuida do token é o
+// interceptor, na hora de cada pedido.
+final apiClientProvider = Provider((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: _apiUrl, // daqui em diante basta escrever '/login'
+      connectTimeout: const Duration(seconds: 10), // para conectar
+      receiveTimeout: const Duration(seconds: 10), // para a resposta chegar
+    ),
+  );
+  dio.interceptors.add(SessaoInterceptor(ref));
+
+  ref.onDispose(dio.close);
+  return ApiClient(dio);
+});

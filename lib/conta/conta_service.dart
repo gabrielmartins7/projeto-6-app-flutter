@@ -2,7 +2,6 @@ import 'package:carteira_app/comum/api_client.dart';
 import 'package:carteira_app/conta/conta_dto.dart';
 import 'package:carteira_app/conta/conta_repository.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
-import 'package:carteira_app/login/sessao_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Junta os dois lugares de onde vêm os dados: a carteira e o celular.
@@ -51,12 +50,10 @@ class ContaService {
   }
 }
 
-// watch = "se a sessão mudar, refaça isto". Entrou outra pessoa? O ContaService
-// já nasce com o token dela, sem ninguém passar token de tela em tela.
-final contaServiceProvider = Provider((ref) {
-  final sessao = ref.watch(sessaoProvider);
-  return ContaService(
-    ApiClient(token: sessao?.token),
+// Recebe o ApiClient do app. O token não passa mais por aqui.
+final contaServiceProvider = Provider(
+  (ref) => ContaService(
+    ref.watch(apiClientProvider),
     ref.watch(contaRepositoryProvider),
-  );
-});
+  ),
+);
