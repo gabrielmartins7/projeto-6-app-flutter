@@ -1,3 +1,4 @@
+import 'package:carteira_app/comum/data_utils.dart';
 import 'package:carteira_app/comum/dinheiro_utils.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,7 @@ class LancamentoItem extends StatelessWidget {
         color: cor,
       ),
       title: Text(lancamento.descricao),
+      subtitle: Text(formatarDataHora(lancamento.criadoEm)),
       trailing: Text(
         formatarCentavos(lancamento.centavos),
         style: TextStyle(color: cor, fontSize: 16),

@@ -105,6 +105,7 @@ class _TransferenciaPageState extends State<TransferenciaPage> {
             ? 'Transferência para a conta $conta'
             : descricao,
         centavos: -centavos, // negativo, porque o dinheiro saiu
+        criadoEm: DateTime.now(),
       ),
     );
   }

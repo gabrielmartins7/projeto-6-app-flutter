@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Permissão para usar a internet. Sem ela, o APK final não conversa com a API. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="carteira_app"
         android:name="${applicationName}"

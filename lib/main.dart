@@ -1,5 +1,5 @@
 // Traz os widgets prontos do Material, o visual do Google: botões, barras, ícones.
-import 'package:carteira_app/conta/conta_page.dart';
+import 'package:carteira_app/login/login_page.dart';
 import 'package:flutter/material.dart';
 
 // runApp recebe o widget raiz e desenha na tela. É o bootstrapApplication do Angular.
@@ -22,7 +22,7 @@ class CarteiraApp extends StatelessWidget {
         // A partir de UMA cor, o Flutter monta a paleta inteira do app.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
-      home: const ContaPage(), // a primeira tela
+      home: const LoginPage(), // a primeira tela
     );
   }
 }
