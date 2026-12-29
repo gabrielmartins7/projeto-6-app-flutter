@@ -1,5 +1,6 @@
 import 'package:carteira_app/comum/api_client.dart';
 import 'package:carteira_app/login/sessao_dto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class LoginService {
   final ApiClient apiClient;
@@ -15,3 +16,6 @@ class LoginService {
     return SessaoDTO.fromJson(json);
   }
 }
+
+// Sem token de propósito: o login é justamente quem busca o token.
+final loginServiceProvider = Provider((ref) => const LoginService(ApiClient()));

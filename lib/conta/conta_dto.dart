@@ -11,4 +11,13 @@ class ContaDTO {
     required this.extrato,
     required this.atualizadoEm,
   });
+
+  // Vieram da tela para cá: são contas sobre os dados, e não sobre o desenho.
+  int get entrou => extrato
+      .where((lancamento) => lancamento.entrou)
+      .fold(0, (total, lancamento) => total + lancamento.centavos);
+
+  int get saiu => extrato
+      .where((lancamento) => !lancamento.entrou)
+      .fold(0, (total, lancamento) => total + lancamento.centavos);
 }

@@ -1,6 +1,7 @@
 import 'package:carteira_app/comum/banco_local.dart';
 import 'package:carteira_app/conta/conta_dto.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
 // Conversa com o banco do celular. É o Repository do Spring, com o SQL à vista.
@@ -81,3 +82,6 @@ class ContaRepository {
     });
   }
 }
+
+// A receita de como criar o ContaRepository. Quem precisar pede ao Riverpod.
+final contaRepositoryProvider = Provider((ref) => const ContaRepository());

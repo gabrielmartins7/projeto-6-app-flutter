@@ -1,17 +1,16 @@
 import 'package:carteira_app/comum/api_client.dart';
-import 'package:carteira_app/conta/conta_page.dart';
-import 'package:carteira_app/login/login_service.dart';
+import 'package:carteira_app/login/sessao_notifier.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final _loginService = const LoginService(ApiClient()); // ainda sem token
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
@@ -37,19 +36,13 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final sessao = await _loginService.entrar(
-        _emailController.text.trim(),
-        _senhaController.text, // sem trim: espaço pode fazer parte da senha
-      );
-      if (!mounted) {
-        return;
-      }
-      // pushReplacement TROCA a tela em vez de empilhar.
-      // Assim, o botão voltar não leva de novo ao login.
-      Navigator.pushReplacement<void, void>(
-        context,
-        MaterialPageRoute(builder: (context) => ContaPage(sessao: sessao)),
-      );
+      // Deu certo? Não há o que fazer aqui: a sessão muda, e o app troca de tela.
+      await ref
+          .read(sessaoProvider.notifier)
+          .entrar(
+            _emailController.text.trim(),
+            _senhaController.text, // sem trim: espaço pode fazer parte da senha
+          );
     } on ApiException catch (erro) {
       if (!mounted) {
         return;
