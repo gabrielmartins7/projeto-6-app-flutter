@@ -1,3 +1,5 @@
+import 'package:carteira_app/comum/banco_local.dart';
+
 class LancamentoDTO {
   final String descricao;
   final int centavos; // positivo = entrou; negativo = saiu
@@ -23,22 +25,15 @@ class LancamentoDTO {
     );
   }
 
-  // Uma linha da tabela lancamento -> objeto.
-  factory LancamentoDTO.fromMap(Map<String, dynamic> linha) {
+  // Uma linha da tabela lancamento -> objeto. A linha agora é uma classe, e não
+  // um Map: nome de coluna errado aparece no editor, antes de rodar.
+  factory LancamentoDTO.fromDomain(LancamentoDomain linha) {
     return LancamentoDTO(
-      descricao: linha['descricao'] as String,
-      centavos: linha['centavos'] as int, // no banco já está em centavos
-      criadoEm: DateTime.parse(linha['criado_em'] as String).toLocal(),
+      descricao: linha.descricao,
+      centavos: linha.centavos, // no banco já está em centavos
+      criadoEm: linha.criadoEm,
     );
   }
-
-  // Objeto -> linha da tabela. As chaves são os nomes das colunas.
-  Map<String, dynamic> toMap() => {
-    'descricao': descricao,
-    'centavos': centavos,
-    // Guardamos em UTC. Exemplo: "2026-12-25T12:00:00.000Z"
-    'criado_em': criadoEm.toUtc().toIso8601String(),
-  };
 
   // switch que devolve valor, como o do Java novo. O "_" é o default.
   static String _descrever(String tipo, String? pessoa) => switch (tipo) {

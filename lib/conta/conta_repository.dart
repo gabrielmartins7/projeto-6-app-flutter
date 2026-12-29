@@ -1,87 +1,89 @@
 import 'package:carteira_app/comum/banco_local.dart';
 import 'package:carteira_app/conta/conta_dto.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sqflite/sqflite.dart';
 
-// Conversa com o banco do celular. É o Repository do Spring, com o SQL à vista.
+// Conversa com o banco do celular. É o Repository do Spring.
 class ContaRepository {
-  const ContaRepository();
+  final BancoLocal bancoLocal;
+
+  const ContaRepository(this.bancoLocal);
 
   // Devolve nulo quando não há nada desta pessoa guardado neste celular.
   Future<ContaDTO?> buscar(int usuarioId) async {
-    final banco = await BancoLocal.abrir();
+    // SELECT * FROM conta WHERE usuario_id = ?
+    // ".." chama o where e devolve o próprio select, para continuar a frase.
+    final buscaDaConta = bancoLocal.select(bancoLocal.contaTable)
+      ..where((tabela) => tabela.usuarioId.equals(usuarioId));
 
-    // O "?" recebe o valor de whereArgs. Nunca monte o SQL colando o valor no
-    // texto: é assim que nasce a injeção de SQL. Igual ao PreparedStatement.
-    final contas = await banco.query(
-      'conta',
-      where: 'usuario_id = ?',
-      whereArgs: [usuarioId],
-    );
-    if (contas.isEmpty) {
+    // getSingleOrNull = uma linha ou nenhuma. É o Optional do findById.
+    final conta = await buscaDaConta.getSingleOrNull();
+    if (conta == null) {
       return null;
     }
 
-    final lancamentos = await banco.query(
-      'lancamento',
-      where: 'usuario_id = ?',
-      whereArgs: [usuarioId],
-      orderBy: 'id', // a ordem em que gravamos, que é a da carteira
-    );
+    // SELECT * FROM lancamento WHERE usuario_id = ? ORDER BY id
+    final buscaDosLancamentos = bancoLocal.select(bancoLocal.lancamentoTable)
+      ..where((tabela) => tabela.usuarioId.equals(usuarioId))
+      // a ordem em que gravamos, que é a da carteira
+      ..orderBy([(tabela) => OrderingTerm.asc(tabela.id)]);
+    final lancamentos = await buscaDosLancamentos.get(); // get = a lista toda
 
-    final conta = contas.first;
     return ContaDTO(
-      saldo: conta['saldo'] as int,
-      // Passar LancamentoDTO.fromMap é o LancamentoDTO::fromMap do Java.
-      extrato: lancamentos.map(LancamentoDTO.fromMap).toList(),
-      atualizadoEm: DateTime.parse(conta['atualizado_em'] as String).toLocal(),
+      saldo: conta.saldo, // já é int: acabou o conta['saldo'] as int
+      extrato: lancamentos.map(LancamentoDTO.fromDomain).toList(),
+      atualizadoEm: conta.atualizadoEm,
     );
   }
 
   // Troca os dados antigos pelos novos.
-  Future<void> guardar(int usuarioId, ContaDTO conta) async {
-    final banco = await BancoLocal.abrir();
-
+  Future<void> guardar(int usuarioId, ContaDTO conta) {
     // transaction = ou grava tudo, ou nada. É o @Transactional.
-    // Sem ela, fechar o app no meio deixaria o saldo novo com o extrato velho.
-    // Dentro dela, use sempre "transacao", e nunca "banco": misturar trava o app.
-    await banco.transaction((transacao) async {
-      await transacao.insert(
-        'conta',
-        {
-          'usuario_id': usuarioId,
-          'saldo': conta.saldo,
-          'atualizado_em': conta.atualizadoEm.toUtc().toIso8601String(),
-        },
-        // Já existe uma linha desta pessoa? Então substitui.
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+    // Tudo o que usar o bancoLocal aqui dentro entra na mesma transação.
+    return bancoLocal.transaction(() async {
+      // Já existe uma linha desta pessoa? Atualiza. Não existe? Insere.
+      await bancoLocal
+          .into(bancoLocal.contaTable)
+          .insertOnConflictUpdate(
+            ContaDomain(
+              usuarioId: usuarioId,
+              saldo: conta.saldo,
+              atualizadoEm: conta.atualizadoEm,
+            ),
+          );
 
-      await transacao.delete(
-        'lancamento',
-        where: 'usuario_id = ?',
-        whereArgs: [usuarioId],
-      );
-      for (final lancamento in conta.extrato) {
-        // ... copia o Map do lançamento e acrescenta o dono.
-        await transacao.insert('lancamento', {
-          ...lancamento.toMap(),
-          'usuario_id': usuarioId,
-        });
-      }
+      // DELETE FROM lancamento WHERE usuario_id = ?
+      final limpeza = bancoLocal.delete(bancoLocal.lancamentoTable)
+        ..where((tabela) => tabela.usuarioId.equals(usuarioId));
+      await limpeza.go(); // go = execute. Sem ele, nada acontece.
+
+      // batch = manda todos os INSERT de uma vez. É o saveAll.
+      await bancoLocal.batch((lote) {
+        lote.insertAll(bancoLocal.lancamentoTable, [
+          for (final lancamento in conta.extrato)
+            // Companion = uma linha ainda sem id, porque quem dá o id é o banco.
+            LancamentoTableCompanion.insert(
+              usuarioId: usuarioId,
+              descricao: lancamento.descricao,
+              centavos: lancamento.centavos,
+              criadoEm: lancamento.criadoEm,
+            ),
+        ]);
+      });
     });
   }
 
   // Ao sair, nada da pessoa fica no celular. Sem where = apaga todas as linhas.
-  Future<void> apagarTudo() async {
-    final banco = await BancoLocal.abrir();
-    await banco.transaction((transacao) async {
-      await transacao.delete('lancamento');
-      await transacao.delete('conta');
+  Future<void> apagarTudo() {
+    return bancoLocal.transaction(() async {
+      await bancoLocal.delete(bancoLocal.lancamentoTable).go();
+      await bancoLocal.delete(bancoLocal.contaTable).go();
     });
   }
 }
 
 // A receita de como criar o ContaRepository. Quem precisar pede ao Riverpod.
-final contaRepositoryProvider = Provider((ref) => const ContaRepository());
+final contaRepositoryProvider = Provider(
+  (ref) => ContaRepository(ref.watch(bancoLocalProvider)),
+);
