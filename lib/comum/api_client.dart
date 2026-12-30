@@ -19,8 +19,13 @@ class ApiException implements Exception {
   const ApiException(this.mensagem, {this.status});
 
   // 4xx = a carteira entendeu o pedido e disse "não": nada foi feito.
+  // 401 e 403 ficam de fora: o problema é o login, e não o pedido. Depois de
+  // entrar de novo, ele ainda pode dar certo.
   // Sem status ou com 5xx, não dá para saber se ela chegou a fazer.
-  bool get recusado => status != null && status! >= 400 && status! < 500;
+  bool get recusado {
+    final codigo = status ?? 0; // ?? = "se for nulo, use este"
+    return codigo >= 400 && codigo < 500 && codigo != 401 && codigo != 403;
+  }
 }
 
 // O único lugar do app que faz pedidos. As telas nem sabem que existe o dio.

@@ -24,9 +24,6 @@ class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
   final _contaController = TextEditingController();
   final _valorController = TextEditingController();
 
-  // O pagamento que já foi enviado e ainda não tem resposta certa.
-  // Nulo = não há nada em aberto, e a pessoa pode preencher à vontade.
-  TransferenciaDTO? _pendente;
   bool _enviando = false;
   String? _erro;
 
@@ -109,47 +106,46 @@ class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
     );
   }
 
-  // Serve para o primeiro envio e para as repetições.
   Future<void> _enviar(TransferenciaDTO transferencia) async {
     setState(() {
-      _pendente = transferencia;
       _enviando = true;
       _erro = null;
     });
 
     try {
-      await ref.read(transferenciaServiceProvider).transferir(transferencia);
+      final paga = await ref
+          .read(transferenciaServiceProvider)
+          .transferir(transferencia);
       if (!mounted) {
         return;
       }
-      context.pop(true); // fecha a tela e avisa a conta que deu certo
+      // Fecha nos dois casos. A dúvida não trava mais a tela: o pagamento está
+      // guardado na fila, com a chave dele.
+      context.pop(paga);
     } on ApiException catch (erro) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _enviando = false;
-        if (erro.recusado) {
-          // A carteira disse "não": nada foi pago. Pode corrigir e enviar outro.
-          _pendente = null;
-          _erro = erro.mensagem;
-        } else {
-          // Sem um "não", o pagamento continua pendente, com a mesma chave.
-          _erro =
-              '${erro.mensagem}. Tentar de novo por aqui é seguro: '
-              'a transferência não será paga duas vezes.';
-        }
-      });
+      // A carteira disse "não": nada foi pago. Pode corrigir e enviar outro.
+      _mostrarErro(erro.mensagem);
+    } catch (_) {
+      // Exemplo: o celular está sem espaço, e o banco não conseguiu gravar.
+      _mostrarErro(
+        'Algo deu errado. Confira o extrato antes de tentar de novo',
+      );
     }
+  }
+
+  void _mostrarErro(String mensagem) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _enviando = false;
+      _erro = mensagem;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final pendente = _pendente;
     final erro = _erro;
-    // Com um pagamento em aberto, os campos travam: mudar o valor agora seria
-    // fazer OUTRO pagamento, e o primeiro pode já ter saído.
-    final podeEditar = pendente == null;
 
     // PopScope = controla o botão voltar. Enquanto envia, ele não sai da tela.
     return PopScope(
@@ -164,7 +160,7 @@ class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
             children: [
               TextFormField(
                 controller: _contaController,
-                enabled: podeEditar,
+                enabled: !_enviando,
                 decoration: const InputDecoration(
                   labelText: 'Conta de destino',
                   border: OutlineInputBorder(),
@@ -175,7 +171,7 @@ class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _valorController,
-                enabled: podeEditar,
+                enabled: !_enviando,
                 decoration: const InputDecoration(
                   labelText: 'Valor',
                   // Aparece no campo, mas não entra no texto.
@@ -196,20 +192,11 @@ class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
                 ),
               ],
               const SizedBox(height: 24),
-              if (_enviando)
-                const FilledButton(onPressed: null, child: Text('Enviando...'))
-              else if (pendente == null)
-                FilledButton(
-                  onPressed: _transferir,
-                  child: const Text('Transferir'),
-                )
-              else
-                FilledButton(
-                  // A MESMA que ficou sem resposta, com a mesma chave. Uma nova teria
-                  // outra chave, e a carteira pagaria de novo.
-                  onPressed: () => _enviar(pendente),
-                  child: const Text('Tentar de novo'),
-                ),
+              FilledButton(
+                // onPressed nulo = botão desabilitado. Evita dois toques seguidos.
+                onPressed: _enviando ? null : _transferir,
+                child: Text(_enviando ? 'Enviando...' : 'Transferir'),
+              ),
             ],
           ),
         ),

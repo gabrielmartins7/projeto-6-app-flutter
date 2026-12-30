@@ -74,7 +74,9 @@ class ContaRepository {
     });
   }
 
-  // Ao sair, nada da pessoa fica no celular. Sem where = apaga todas as linhas.
+  // Ao sair, somem o saldo e o extrato. Sem where = apaga todas as linhas.
+  // A fila de transferências fica, de propósito: apagar seria sumir com um
+  // pagamento que a pessoa confirmou. Ela só aparece para quem a criou.
   Future<void> apagarTudo() {
     return bancoLocal.transaction(() async {
       await bancoLocal.delete(bancoLocal.lancamentoTable).go();

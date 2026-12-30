@@ -147,9 +147,18 @@ class ContaPage extends ConsumerWidget {
     // extrato novo que ela descobre se o dinheiro saiu.
     ref.read(contaProvider.notifier).carregar();
 
-    if (transferiu == true) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Transferência feita')));
+    // Nulo = a pessoa só voltou, sem transferir.
+    if (transferiu != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            transferiu
+                ? 'Transferência feita'
+                : 'Ainda sem resposta da carteira. A transferência está guardada '
+                      'e será enviada quando der',
+          ),
+        ),
+      );
     }
   }
 }

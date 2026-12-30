@@ -3,6 +3,7 @@ import 'package:carteira_app/conta/conta_dto.dart';
 import 'package:carteira_app/conta/conta_service.dart';
 import 'package:carteira_app/login/sessao_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:carteira_app/transferencia/transferencia_service.dart';
 
 // Os três atributos que viviam na tela, agora juntos num objeto só.
 // Ele não muda: para mudar a tela, criamos outro ContaState.
@@ -53,14 +54,21 @@ class ContaNotifier extends Notifier<ContaState> {
       }
       state = ContaState(conta: guardada, carregando: true);
 
-      // 2. Enquanto a pessoa já lê, buscamos o que há de novo.
+      // 2. Manda o que ficou na fila. Antes de perguntar o saldo, para ele já
+      // vir com essas transferências descontadas.
+      await ref.read(transferenciaServiceProvider).enviarPendentes(usuarioId);
+      if (!_aindaVale(usuarioId)) {
+        return;
+      }
+
+      // 3. Enquanto a pessoa já lê, buscamos o que há de novo.
       final nova = await contaService.buscarNova(usuarioId);
       if (!_aindaVale(usuarioId)) {
         return;
       }
       state = ContaState(conta: nova);
 
-      // 3. Guarda para a próxima vez.
+      // 4. Guarda para a próxima vez.
       await contaService.guardar(usuarioId, nova);
     } on ApiException catch (erro) {
       if (!_aindaVale(usuarioId)) {

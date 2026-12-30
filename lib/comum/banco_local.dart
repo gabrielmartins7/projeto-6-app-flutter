@@ -37,8 +37,26 @@ class LancamentoTable extends Table {
   DateTimeColumn get criadoEm => dateTime()();
 }
 
+// A fila: transferências confirmadas que ainda não têm resposta da carteira.
+// Depois de paga, a linha sai daqui, e o pagamento aparece no extrato.
+@DataClassName('TransferenciaDomain')
+class TransferenciaTable extends Table {
+  @override
+  String get tableName => 'transferencia';
+
+  IntColumn get id => integer().autoIncrement()(); // a ordem da fila
+  TextColumn get chave => text().unique()(); // a mesma em todas as tentativas
+  IntColumn get pagadorId => integer()();
+  IntColumn get recebedorId => integer()();
+  IntColumn get centavos => integer()();
+  DateTimeColumn get criadaEm => dateTime()();
+
+  // nullable = pode ser nulo. Nulo: esperando. Preenchido: a carteira disse não.
+  TextColumn get motivoDaRecusa => text().nullable()();
+}
+
 // O banco. _$BancoLocal é a classe gerada, que traz as tabelas e as consultas.
-@DriftDatabase(tables: [ContaTable, LancamentoTable])
+@DriftDatabase(tables: [ContaTable, LancamentoTable, TransferenciaTable])
 class BancoLocal extends _$BancoLocal {
   // Sem argumento, abre o arquivo na pasta privada do app. O argumento serve
   // para os testes, que usam um banco só na memória.
@@ -48,7 +66,18 @@ class BancoLocal extends _$BancoLocal {
   // Mudou uma tabela? Este número sobe, e uma migração ajusta o banco de quem
   // já tem o app. É o papel do V2, V3... do Flyway.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  // Só roda em quem JÁ tinha o app. Numa instalação nova, o Drift cria todas as
+  // tabelas sozinho. "de" = a versão que está no celular da pessoa.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, de, para) async {
+      if (de < 2) {
+        await migrator.createTable(transferenciaTable); // é o V2 do Flyway
+      }
+    },
+  );
 }
 
 // Um banco só para o app inteiro. Substitui o "static" que tínhamos antes.

@@ -611,6 +611,473 @@ class LancamentoTableCompanion extends UpdateCompanion<LancamentoDomain> {
   }
 }
 
+class $TransferenciaTableTable extends TransferenciaTable
+    with TableInfo<$TransferenciaTableTable, TransferenciaDomain> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransferenciaTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _chaveMeta = const VerificationMeta('chave');
+  @override
+  late final GeneratedColumn<String> chave = GeneratedColumn<String>(
+    'chave',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _pagadorIdMeta = const VerificationMeta(
+    'pagadorId',
+  );
+  @override
+  late final GeneratedColumn<int> pagadorId = GeneratedColumn<int>(
+    'pagador_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recebedorIdMeta = const VerificationMeta(
+    'recebedorId',
+  );
+  @override
+  late final GeneratedColumn<int> recebedorId = GeneratedColumn<int>(
+    'recebedor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _centavosMeta = const VerificationMeta(
+    'centavos',
+  );
+  @override
+  late final GeneratedColumn<int> centavos = GeneratedColumn<int>(
+    'centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _criadaEmMeta = const VerificationMeta(
+    'criadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadaEm = GeneratedColumn<DateTime>(
+    'criada_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _motivoDaRecusaMeta = const VerificationMeta(
+    'motivoDaRecusa',
+  );
+  @override
+  late final GeneratedColumn<String> motivoDaRecusa = GeneratedColumn<String>(
+    'motivo_da_recusa',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    chave,
+    pagadorId,
+    recebedorId,
+    centavos,
+    criadaEm,
+    motivoDaRecusa,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transferencia';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransferenciaDomain> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('chave')) {
+      context.handle(
+        _chaveMeta,
+        chave.isAcceptableOrUnknown(data['chave']!, _chaveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chaveMeta);
+    }
+    if (data.containsKey('pagador_id')) {
+      context.handle(
+        _pagadorIdMeta,
+        pagadorId.isAcceptableOrUnknown(data['pagador_id']!, _pagadorIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pagadorIdMeta);
+    }
+    if (data.containsKey('recebedor_id')) {
+      context.handle(
+        _recebedorIdMeta,
+        recebedorId.isAcceptableOrUnknown(
+          data['recebedor_id']!,
+          _recebedorIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recebedorIdMeta);
+    }
+    if (data.containsKey('centavos')) {
+      context.handle(
+        _centavosMeta,
+        centavos.isAcceptableOrUnknown(data['centavos']!, _centavosMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_centavosMeta);
+    }
+    if (data.containsKey('criada_em')) {
+      context.handle(
+        _criadaEmMeta,
+        criadaEm.isAcceptableOrUnknown(data['criada_em']!, _criadaEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadaEmMeta);
+    }
+    if (data.containsKey('motivo_da_recusa')) {
+      context.handle(
+        _motivoDaRecusaMeta,
+        motivoDaRecusa.isAcceptableOrUnknown(
+          data['motivo_da_recusa']!,
+          _motivoDaRecusaMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TransferenciaDomain map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransferenciaDomain(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      chave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave'],
+      )!,
+      pagadorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pagador_id'],
+      )!,
+      recebedorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recebedor_id'],
+      )!,
+      centavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}centavos'],
+      )!,
+      criadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criada_em'],
+      )!,
+      motivoDaRecusa: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo_da_recusa'],
+      ),
+    );
+  }
+
+  @override
+  $TransferenciaTableTable createAlias(String alias) {
+    return $TransferenciaTableTable(attachedDatabase, alias);
+  }
+}
+
+class TransferenciaDomain extends DataClass
+    implements Insertable<TransferenciaDomain> {
+  final int id;
+  final String chave;
+  final int pagadorId;
+  final int recebedorId;
+  final int centavos;
+  final DateTime criadaEm;
+  final String? motivoDaRecusa;
+  const TransferenciaDomain({
+    required this.id,
+    required this.chave,
+    required this.pagadorId,
+    required this.recebedorId,
+    required this.centavos,
+    required this.criadaEm,
+    this.motivoDaRecusa,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['chave'] = Variable<String>(chave);
+    map['pagador_id'] = Variable<int>(pagadorId);
+    map['recebedor_id'] = Variable<int>(recebedorId);
+    map['centavos'] = Variable<int>(centavos);
+    map['criada_em'] = Variable<DateTime>(criadaEm);
+    if (!nullToAbsent || motivoDaRecusa != null) {
+      map['motivo_da_recusa'] = Variable<String>(motivoDaRecusa);
+    }
+    return map;
+  }
+
+  TransferenciaTableCompanion toCompanion(bool nullToAbsent) {
+    return TransferenciaTableCompanion(
+      id: Value(id),
+      chave: Value(chave),
+      pagadorId: Value(pagadorId),
+      recebedorId: Value(recebedorId),
+      centavos: Value(centavos),
+      criadaEm: Value(criadaEm),
+      motivoDaRecusa: motivoDaRecusa == null && nullToAbsent
+          ? const Value.absent()
+          : Value(motivoDaRecusa),
+    );
+  }
+
+  factory TransferenciaDomain.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransferenciaDomain(
+      id: serializer.fromJson<int>(json['id']),
+      chave: serializer.fromJson<String>(json['chave']),
+      pagadorId: serializer.fromJson<int>(json['pagadorId']),
+      recebedorId: serializer.fromJson<int>(json['recebedorId']),
+      centavos: serializer.fromJson<int>(json['centavos']),
+      criadaEm: serializer.fromJson<DateTime>(json['criadaEm']),
+      motivoDaRecusa: serializer.fromJson<String?>(json['motivoDaRecusa']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'chave': serializer.toJson<String>(chave),
+      'pagadorId': serializer.toJson<int>(pagadorId),
+      'recebedorId': serializer.toJson<int>(recebedorId),
+      'centavos': serializer.toJson<int>(centavos),
+      'criadaEm': serializer.toJson<DateTime>(criadaEm),
+      'motivoDaRecusa': serializer.toJson<String?>(motivoDaRecusa),
+    };
+  }
+
+  TransferenciaDomain copyWith({
+    int? id,
+    String? chave,
+    int? pagadorId,
+    int? recebedorId,
+    int? centavos,
+    DateTime? criadaEm,
+    Value<String?> motivoDaRecusa = const Value.absent(),
+  }) => TransferenciaDomain(
+    id: id ?? this.id,
+    chave: chave ?? this.chave,
+    pagadorId: pagadorId ?? this.pagadorId,
+    recebedorId: recebedorId ?? this.recebedorId,
+    centavos: centavos ?? this.centavos,
+    criadaEm: criadaEm ?? this.criadaEm,
+    motivoDaRecusa: motivoDaRecusa.present
+        ? motivoDaRecusa.value
+        : this.motivoDaRecusa,
+  );
+  TransferenciaDomain copyWithCompanion(TransferenciaTableCompanion data) {
+    return TransferenciaDomain(
+      id: data.id.present ? data.id.value : this.id,
+      chave: data.chave.present ? data.chave.value : this.chave,
+      pagadorId: data.pagadorId.present ? data.pagadorId.value : this.pagadorId,
+      recebedorId: data.recebedorId.present
+          ? data.recebedorId.value
+          : this.recebedorId,
+      centavos: data.centavos.present ? data.centavos.value : this.centavos,
+      criadaEm: data.criadaEm.present ? data.criadaEm.value : this.criadaEm,
+      motivoDaRecusa: data.motivoDaRecusa.present
+          ? data.motivoDaRecusa.value
+          : this.motivoDaRecusa,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferenciaDomain(')
+          ..write('id: $id, ')
+          ..write('chave: $chave, ')
+          ..write('pagadorId: $pagadorId, ')
+          ..write('recebedorId: $recebedorId, ')
+          ..write('centavos: $centavos, ')
+          ..write('criadaEm: $criadaEm, ')
+          ..write('motivoDaRecusa: $motivoDaRecusa')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    chave,
+    pagadorId,
+    recebedorId,
+    centavos,
+    criadaEm,
+    motivoDaRecusa,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransferenciaDomain &&
+          other.id == this.id &&
+          other.chave == this.chave &&
+          other.pagadorId == this.pagadorId &&
+          other.recebedorId == this.recebedorId &&
+          other.centavos == this.centavos &&
+          other.criadaEm == this.criadaEm &&
+          other.motivoDaRecusa == this.motivoDaRecusa);
+}
+
+class TransferenciaTableCompanion extends UpdateCompanion<TransferenciaDomain> {
+  final Value<int> id;
+  final Value<String> chave;
+  final Value<int> pagadorId;
+  final Value<int> recebedorId;
+  final Value<int> centavos;
+  final Value<DateTime> criadaEm;
+  final Value<String?> motivoDaRecusa;
+  const TransferenciaTableCompanion({
+    this.id = const Value.absent(),
+    this.chave = const Value.absent(),
+    this.pagadorId = const Value.absent(),
+    this.recebedorId = const Value.absent(),
+    this.centavos = const Value.absent(),
+    this.criadaEm = const Value.absent(),
+    this.motivoDaRecusa = const Value.absent(),
+  });
+  TransferenciaTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String chave,
+    required int pagadorId,
+    required int recebedorId,
+    required int centavos,
+    required DateTime criadaEm,
+    this.motivoDaRecusa = const Value.absent(),
+  }) : chave = Value(chave),
+       pagadorId = Value(pagadorId),
+       recebedorId = Value(recebedorId),
+       centavos = Value(centavos),
+       criadaEm = Value(criadaEm);
+  static Insertable<TransferenciaDomain> custom({
+    Expression<int>? id,
+    Expression<String>? chave,
+    Expression<int>? pagadorId,
+    Expression<int>? recebedorId,
+    Expression<int>? centavos,
+    Expression<DateTime>? criadaEm,
+    Expression<String>? motivoDaRecusa,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (chave != null) 'chave': chave,
+      if (pagadorId != null) 'pagador_id': pagadorId,
+      if (recebedorId != null) 'recebedor_id': recebedorId,
+      if (centavos != null) 'centavos': centavos,
+      if (criadaEm != null) 'criada_em': criadaEm,
+      if (motivoDaRecusa != null) 'motivo_da_recusa': motivoDaRecusa,
+    });
+  }
+
+  TransferenciaTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? chave,
+    Value<int>? pagadorId,
+    Value<int>? recebedorId,
+    Value<int>? centavos,
+    Value<DateTime>? criadaEm,
+    Value<String?>? motivoDaRecusa,
+  }) {
+    return TransferenciaTableCompanion(
+      id: id ?? this.id,
+      chave: chave ?? this.chave,
+      pagadorId: pagadorId ?? this.pagadorId,
+      recebedorId: recebedorId ?? this.recebedorId,
+      centavos: centavos ?? this.centavos,
+      criadaEm: criadaEm ?? this.criadaEm,
+      motivoDaRecusa: motivoDaRecusa ?? this.motivoDaRecusa,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (chave.present) {
+      map['chave'] = Variable<String>(chave.value);
+    }
+    if (pagadorId.present) {
+      map['pagador_id'] = Variable<int>(pagadorId.value);
+    }
+    if (recebedorId.present) {
+      map['recebedor_id'] = Variable<int>(recebedorId.value);
+    }
+    if (centavos.present) {
+      map['centavos'] = Variable<int>(centavos.value);
+    }
+    if (criadaEm.present) {
+      map['criada_em'] = Variable<DateTime>(criadaEm.value);
+    }
+    if (motivoDaRecusa.present) {
+      map['motivo_da_recusa'] = Variable<String>(motivoDaRecusa.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferenciaTableCompanion(')
+          ..write('id: $id, ')
+          ..write('chave: $chave, ')
+          ..write('pagadorId: $pagadorId, ')
+          ..write('recebedorId: $recebedorId, ')
+          ..write('centavos: $centavos, ')
+          ..write('criadaEm: $criadaEm, ')
+          ..write('motivoDaRecusa: $motivoDaRecusa')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BancoLocal extends GeneratedDatabase {
   _$BancoLocal(QueryExecutor e) : super(e);
   $BancoLocalManager get managers => $BancoLocalManager(this);
@@ -618,6 +1085,8 @@ abstract class _$BancoLocal extends GeneratedDatabase {
   late final $LancamentoTableTable lancamentoTable = $LancamentoTableTable(
     this,
   );
+  late final $TransferenciaTableTable transferenciaTable =
+      $TransferenciaTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -625,6 +1094,7 @@ abstract class _$BancoLocal extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     contaTable,
     lancamentoTable,
+    transferenciaTable,
   ];
 }
 
@@ -1002,6 +1472,266 @@ typedef $$LancamentoTableTableProcessedTableManager =
       LancamentoDomain,
       PrefetchHooks Function()
     >;
+typedef $$TransferenciaTableTableCreateCompanionBuilder =
+    TransferenciaTableCompanion Function({
+      Value<int> id,
+      required String chave,
+      required int pagadorId,
+      required int recebedorId,
+      required int centavos,
+      required DateTime criadaEm,
+      Value<String?> motivoDaRecusa,
+    });
+typedef $$TransferenciaTableTableUpdateCompanionBuilder =
+    TransferenciaTableCompanion Function({
+      Value<int> id,
+      Value<String> chave,
+      Value<int> pagadorId,
+      Value<int> recebedorId,
+      Value<int> centavos,
+      Value<DateTime> criadaEm,
+      Value<String?> motivoDaRecusa,
+    });
+
+class $$TransferenciaTableTableFilterComposer
+    extends Composer<_$BancoLocal, $TransferenciaTableTable> {
+  $$TransferenciaTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pagadorId => $composableBuilder(
+    column: $table.pagadorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recebedorId => $composableBuilder(
+    column: $table.recebedorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get centavos => $composableBuilder(
+    column: $table.centavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivoDaRecusa => $composableBuilder(
+    column: $table.motivoDaRecusa,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TransferenciaTableTableOrderingComposer
+    extends Composer<_$BancoLocal, $TransferenciaTableTable> {
+  $$TransferenciaTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pagadorId => $composableBuilder(
+    column: $table.pagadorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recebedorId => $composableBuilder(
+    column: $table.recebedorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get centavos => $composableBuilder(
+    column: $table.centavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivoDaRecusa => $composableBuilder(
+    column: $table.motivoDaRecusa,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TransferenciaTableTableAnnotationComposer
+    extends Composer<_$BancoLocal, $TransferenciaTableTable> {
+  $$TransferenciaTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get chave =>
+      $composableBuilder(column: $table.chave, builder: (column) => column);
+
+  GeneratedColumn<int> get pagadorId =>
+      $composableBuilder(column: $table.pagadorId, builder: (column) => column);
+
+  GeneratedColumn<int> get recebedorId => $composableBuilder(
+    column: $table.recebedorId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get centavos =>
+      $composableBuilder(column: $table.centavos, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadaEm =>
+      $composableBuilder(column: $table.criadaEm, builder: (column) => column);
+
+  GeneratedColumn<String> get motivoDaRecusa => $composableBuilder(
+    column: $table.motivoDaRecusa,
+    builder: (column) => column,
+  );
+}
+
+class $$TransferenciaTableTableTableManager
+    extends
+        RootTableManager<
+          _$BancoLocal,
+          $TransferenciaTableTable,
+          TransferenciaDomain,
+          $$TransferenciaTableTableFilterComposer,
+          $$TransferenciaTableTableOrderingComposer,
+          $$TransferenciaTableTableAnnotationComposer,
+          $$TransferenciaTableTableCreateCompanionBuilder,
+          $$TransferenciaTableTableUpdateCompanionBuilder,
+          (
+            TransferenciaDomain,
+            BaseReferences<
+              _$BancoLocal,
+              $TransferenciaTableTable,
+              TransferenciaDomain
+            >,
+          ),
+          TransferenciaDomain,
+          PrefetchHooks Function()
+        > {
+  $$TransferenciaTableTableTableManager(
+    _$BancoLocal db,
+    $TransferenciaTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransferenciaTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransferenciaTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransferenciaTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> chave = const Value.absent(),
+                Value<int> pagadorId = const Value.absent(),
+                Value<int> recebedorId = const Value.absent(),
+                Value<int> centavos = const Value.absent(),
+                Value<DateTime> criadaEm = const Value.absent(),
+                Value<String?> motivoDaRecusa = const Value.absent(),
+              }) => TransferenciaTableCompanion(
+                id: id,
+                chave: chave,
+                pagadorId: pagadorId,
+                recebedorId: recebedorId,
+                centavos: centavos,
+                criadaEm: criadaEm,
+                motivoDaRecusa: motivoDaRecusa,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String chave,
+                required int pagadorId,
+                required int recebedorId,
+                required int centavos,
+                required DateTime criadaEm,
+                Value<String?> motivoDaRecusa = const Value.absent(),
+              }) => TransferenciaTableCompanion.insert(
+                id: id,
+                chave: chave,
+                pagadorId: pagadorId,
+                recebedorId: recebedorId,
+                centavos: centavos,
+                criadaEm: criadaEm,
+                motivoDaRecusa: motivoDaRecusa,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TransferenciaTableTable, TransferenciaDomain>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$BancoLocal,
+                    $TransferenciaTableTable,
+                    TransferenciaDomain
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TransferenciaTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoLocal,
+      $TransferenciaTableTable,
+      TransferenciaDomain,
+      $$TransferenciaTableTableFilterComposer,
+      $$TransferenciaTableTableOrderingComposer,
+      $$TransferenciaTableTableAnnotationComposer,
+      $$TransferenciaTableTableCreateCompanionBuilder,
+      $$TransferenciaTableTableUpdateCompanionBuilder,
+      (
+        TransferenciaDomain,
+        BaseReferences<
+          _$BancoLocal,
+          $TransferenciaTableTable,
+          TransferenciaDomain
+        >,
+      ),
+      TransferenciaDomain,
+      PrefetchHooks Function()
+    >;
 
 class $BancoLocalManager {
   final _$BancoLocal _db;
@@ -1010,4 +1740,6 @@ class $BancoLocalManager {
       $$ContaTableTableTableManager(_db, _db.contaTable);
   $$LancamentoTableTableTableManager get lancamentoTable =>
       $$LancamentoTableTableTableManager(_db, _db.lancamentoTable);
+  $$TransferenciaTableTableTableManager get transferenciaTable =>
+      $$TransferenciaTableTableTableManager(_db, _db.transferenciaTable);
 }
