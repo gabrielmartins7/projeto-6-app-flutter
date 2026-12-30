@@ -1,32 +1,40 @@
+import 'package:carteira_app/comum/api_client.dart';
 import 'package:carteira_app/comum/dinheiro_utils.dart';
-import 'package:carteira_app/extrato/lancamento_dto.dart';
+import 'package:carteira_app/login/sessao_notifier.dart';
+import 'package:carteira_app/transferencia/transferencia_dto.dart';
+import 'package:carteira_app/transferencia/transferencia_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class TransferenciaPage extends StatefulWidget {
+class TransferenciaPage extends ConsumerStatefulWidget {
   final int saldo; // em centavos, para não deixar transferir mais do que tem
 
   const TransferenciaPage({super.key, required this.saldo});
 
   @override
-  State<TransferenciaPage> createState() => _TransferenciaPageState();
+  ConsumerState<TransferenciaPage> createState() => _TransferenciaPageState();
 }
 
-class _TransferenciaPageState extends State<TransferenciaPage> {
+class _TransferenciaPageState extends ConsumerState<TransferenciaPage> {
   // A chave dá acesso ao formulário de fora dele, para mandar validar tudo de uma vez.
   final _formKey = GlobalKey<FormState>();
 
   // O controller guarda o que foi digitado no campo. Para ler: _valorController.text
   final _contaController = TextEditingController();
   final _valorController = TextEditingController();
-  final _descricaoController = TextEditingController();
+
+  // O pagamento que já foi enviado e ainda não tem resposta certa.
+  // Nulo = não há nada em aberto, e a pessoa pode preencher à vontade.
+  TransferenciaDTO? _pendente;
+  bool _enviando = false;
+  String? _erro;
 
   // dispose = o ngOnDestroy do Angular: roda quando a tela sai de vez.
-  // Todo controller criado precisa ser liberado aqui, senão fica ocupando memória.
   @override
   void dispose() {
     _contaController.dispose();
     _valorController.dispose();
-    _descricaoController.dispose();
     super.dispose();
   }
 
@@ -51,17 +59,7 @@ class _TransferenciaPageState extends State<TransferenciaPage> {
     return null;
   }
 
-  // Campo opcional: vazio passa direto, porque 0 letras não é maior que 30.
-  String? _validarDescricao(String? texto) {
-    // trim tira os espaços das pontas, para eles não contarem como letra.
-    final descricao = (texto ?? '').trim();
-    if (descricao.length > 30) {
-      return 'Use até 30 letras';
-    }
-    return null;
-  }
-
-  // Virou async porque espera a resposta da pergunta de confirmação.
+  // O primeiro envio: valida, pergunta e cria o pagamento.
   Future<void> _transferir() async {
     if (!_formKey.currentState!.validate()) {
       return; // algum campo está errado: não continua
@@ -69,8 +67,7 @@ class _TransferenciaPageState extends State<TransferenciaPage> {
 
     // Aqui o "!" é seguro, porque o validator já recusou o valor nulo.
     final centavos = lerCentavos(_valorController.text)!;
-    final conta = _contaController.text;
-    final descricao = _descricaoController.text.trim();
+    final conta = int.parse(_contaController.text);
 
     // showDialog abre uma janelinha e devolve o que o botão mandar no pop.
     // <bool> = esperamos true ou false.
@@ -97,68 +94,124 @@ class _TransferenciaPageState extends State<TransferenciaPage> {
       return;
     }
 
-    // pop = tira esta tela da pilha e entrega o resultado para quem abriu.
-    Navigator.pop(
-      context,
-      LancamentoDTO(
-        descricao: descricao.isEmpty
-            ? 'Transferência para a conta $conta'
-            : descricao,
-        centavos: -centavos, // negativo, porque o dinheiro saiu
-        criadoEm: DateTime.now(),
+    final sessao = ref.read(sessaoProvider);
+    if (sessao == null) {
+      return; // a sessão acabou com a janelinha aberta: o app já vai ao login
+    }
+
+    // A chave nasce aqui, UMA vez, depois do "Confirmar".
+    await _enviar(
+      TransferenciaDTO.nova(
+        pagadorId: sessao.usuarioId,
+        recebedorId: conta,
+        centavos: centavos,
       ),
     );
   }
 
+  // Serve para o primeiro envio e para as repetições.
+  Future<void> _enviar(TransferenciaDTO transferencia) async {
+    setState(() {
+      _pendente = transferencia;
+      _enviando = true;
+      _erro = null;
+    });
+
+    try {
+      await ref.read(transferenciaServiceProvider).transferir(transferencia);
+      if (!mounted) {
+        return;
+      }
+      context.pop(true); // fecha a tela e avisa a conta que deu certo
+    } on ApiException catch (erro) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _enviando = false;
+        if (erro.recusado) {
+          // A carteira disse "não": nada foi pago. Pode corrigir e enviar outro.
+          _pendente = null;
+          _erro = erro.mensagem;
+        } else {
+          // Sem um "não", o pagamento continua pendente, com a mesma chave.
+          _erro =
+              '${erro.mensagem}. Tentar de novo por aqui é seguro: '
+              'a transferência não será paga duas vezes.';
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Transferir')),
-      body: Form(
-        key: _formKey,
-        // ListView, e não Column, para a tela rolar quando o teclado abrir.
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _contaController,
-              decoration: const InputDecoration(
-                labelText: 'Conta de destino',
-                border: OutlineInputBorder(),
+    final pendente = _pendente;
+    final erro = _erro;
+    // Com um pagamento em aberto, os campos travam: mudar o valor agora seria
+    // fazer OUTRO pagamento, e o primeiro pode já ter saído.
+    final podeEditar = pendente == null;
+
+    // PopScope = controla o botão voltar. Enquanto envia, ele não sai da tela.
+    return PopScope(
+      canPop: !_enviando,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Transferir')),
+        body: Form(
+          key: _formKey,
+          // ListView, e não Column, para a tela rolar quando o teclado abrir.
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _contaController,
+                enabled: podeEditar,
+                decoration: const InputDecoration(
+                  labelText: 'Conta de destino',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number, // abre o teclado de números
+                validator: _validarConta,
               ),
-              keyboardType: TextInputType.number, // abre o teclado de números
-              validator: _validarConta,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _valorController,
-              decoration: const InputDecoration(
-                labelText: 'Valor',
-                prefixText: 'R\$ ', // aparece no campo, mas não entra no texto
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _valorController,
+                enabled: podeEditar,
+                decoration: const InputDecoration(
+                  labelText: 'Valor',
+                  // Aparece no campo, mas não entra no texto.
+                  prefixText: 'R\$ ',
+                  border: OutlineInputBorder(),
+                ),
+                // decimal: true = teclado de números com vírgula ou ponto
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: _validarValor,
               ),
-              // decimal: true = teclado de números com vírgula ou ponto
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              validator: _validarValor,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descricaoController,
-              decoration: const InputDecoration(
-                labelText: 'Descrição (opcional)',
-                border: OutlineInputBorder(),
-              ),
-              // Sem keyboardType: o padrão já é o teclado de letras.
-              validator: _validarDescricao,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _transferir,
-              child: const Text('Transferir'),
-            ),
-          ],
+              if (erro != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  erro,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 24),
+              if (_enviando)
+                const FilledButton(onPressed: null, child: Text('Enviando...'))
+              else if (pendente == null)
+                FilledButton(
+                  onPressed: _transferir,
+                  child: const Text('Transferir'),
+                )
+              else
+                FilledButton(
+                  // A MESMA que ficou sem resposta, com a mesma chave. Uma nova teria
+                  // outra chave, e a carteira pagaria de novo.
+                  onPressed: () => _enviar(pendente),
+                  child: const Text('Tentar de novo'),
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -17,6 +17,10 @@ class ApiException implements Exception {
   final int? status; // 401, 500... Nulo quando nem chegou no servidor.
 
   const ApiException(this.mensagem, {this.status});
+
+  // 4xx = a carteira entendeu o pedido e disse "não": nada foi feito.
+  // Sem status ou com 5xx, não dá para saber se ela chegou a fazer.
+  bool get recusado => status != null && status! >= 400 && status! < 500;
 }
 
 // O único lugar do app que faz pedidos. As telas nem sabem que existe o dio.
@@ -33,8 +37,16 @@ class ApiClient {
   // data = o corpo. O dio transforma o Map em JSON sozinho.
   Future<Map<String, dynamic>> post(
     String caminho,
-    Map<String, dynamic> corpo,
-  ) => _enviar(dio.post<Map<String, dynamic>>(caminho, data: corpo));
+    Map<String, dynamic> corpo, {
+    String? chave, // só para o que não pode acontecer duas vezes
+  }) => _enviar(
+    dio.post<Map<String, dynamic>>(
+      caminho,
+      data: corpo,
+      // O "?" antes do valor = se for nulo, o header nem entra no Map.
+      options: Options(headers: {'Idempotency-Key': ?chave}),
+    ),
+  );
 
   // Todo pedido passa por aqui: espera a resposta e traduz os erros.
   Future<Map<String, dynamic>> _enviar(
@@ -69,6 +81,14 @@ class ApiClient {
   // A carteira manda o motivo no campo "detail". Exemplo:
   // { "status": 401, "detail": "E-mail ou senha incorretos" }
   String _lerDetalhe(Object? corpo) {
+    // Quando uma regra não deixa, o motivo vem em "erros". Exemplo:
+    // { "detail": "Operação não permitida", "erros": { "payee": "usuário não existe" } }
+    if (corpo case {
+      'detail': final String detalhe,
+      'erros': final Map<String, dynamic> erros,
+    }) {
+      return '$detalhe: ${erros.values.join(', ')}';
+    }
     // Lê-se: "é um Map com um detail que é texto? Então guarde em detalhe".
     if (corpo case {'detail': final String detalhe}) {
       return detalhe;

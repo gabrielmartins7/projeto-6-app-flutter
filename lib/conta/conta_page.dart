@@ -39,7 +39,7 @@ class ContaPage extends ConsumerWidget {
       ),
       floatingActionButton: pronto
           ? FloatingActionButton.extended(
-              onPressed: () => _abrirTransferencia(context, conta.saldo),
+              onPressed: () => _abrirTransferencia(context, ref, conta.saldo),
               icon: const Icon(Icons.send),
               label: const Text('Transferir'),
             )
@@ -128,21 +128,28 @@ class ContaPage extends ConsumerWidget {
     context.push(Rotas.lancamento, extra: lancamento);
   }
 
-  Future<void> _abrirTransferencia(BuildContext context, int saldo) async {
-    // <LancamentoDTO> = o tipo do que a tela devolve ao fechar.
-    final lancamento = await context.push<LancamentoDTO>(
+  Future<void> _abrirTransferencia(
+    BuildContext context,
+    WidgetRef ref,
+    int saldo,
+  ) async {
+    // <bool> = a tela devolve true quando a transferência foi feita.
+    final transferiu = await context.push<bool>(
       Rotas.transferencia,
       extra: saldo,
     );
     // Sem State, o mounted vem do context. A regra é a mesma.
-    if (lancamento == null || !context.mounted) {
+    if (!context.mounted) {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Simulação: o envio de verdade chega na etapa 9'),
-      ),
-    );
+    // Busca sempre, até quando a pessoa só voltou: se ficou a dúvida, é no
+    // extrato novo que ela descobre se o dinheiro saiu.
+    ref.read(contaProvider.notifier).carregar();
+
+    if (transferiu == true) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Transferência feita')));
+    }
   }
 }
