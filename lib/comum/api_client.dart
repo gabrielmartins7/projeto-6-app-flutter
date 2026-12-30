@@ -42,7 +42,8 @@ class ApiClient {
   ) async {
     try {
       final resposta = await pedido;
-      return resposta.data!;
+      // O /login/sair responde 204, que não tem corpo. Aí devolvemos um Map vazio.
+      return resposta.data ?? {};
     } on DioException catch (erro) {
       // Como no Angular, 401 e 500 já chegam aqui como erro.
       throw ApiException(
@@ -86,7 +87,7 @@ final apiClientProvider = Provider((ref) {
       receiveTimeout: const Duration(seconds: 10), // para a resposta chegar
     ),
   );
-  dio.interceptors.add(SessaoInterceptor(ref));
+  dio.interceptors.add(SessaoInterceptor(ref, dio));
 
   ref.onDispose(dio.close);
   return ApiClient(dio);

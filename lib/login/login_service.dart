@@ -15,6 +15,18 @@ class LoginService {
     });
     return SessaoDTO.fromJson(json);
   }
+
+  // Entrega o token de renovação e recebe um par novo. O antigo deixa de valer.
+  Future<SessaoDTO> renovar(String tokenDeRenovacao) async {
+    final json = await apiClient.post('/login/renovar', {
+      'tokenDeRenovacao': tokenDeRenovacao,
+    });
+    return SessaoDTO.fromJson(json); // a resposta é igual à do login
+  }
+
+  // Encerra a sessão na carteira: o token de renovação para de funcionar lá.
+  Future<void> sair(String tokenDeRenovacao) =>
+      apiClient.post('/login/sair', {'tokenDeRenovacao': tokenDeRenovacao});
 }
 
 final loginServiceProvider = Provider(
