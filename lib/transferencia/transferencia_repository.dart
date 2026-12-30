@@ -32,6 +32,13 @@ class TransferenciaRepository {
     return linhas.map(TransferenciaDTO.fromDomain).toList();
   }
 
+  // Todas, para a tela mostrar. watch = manda a lista agora e de novo a cada
+  // mudança na tabela. A tela se atualiza sem ninguém avisar.
+  Stream<List<TransferenciaDTO>> observar(int pagadorId) =>
+      _daPessoa(pagadorId)
+          .watch()
+          .map((linhas) => linhas.map(TransferenciaDTO.fromDomain).toList());
+
   Future<void> recusar(String chave, String motivo) async {
     final mudanca = bancoLocal.update(bancoLocal.transferenciaTable)
       ..where((tabela) => tabela.chave.equals(chave));

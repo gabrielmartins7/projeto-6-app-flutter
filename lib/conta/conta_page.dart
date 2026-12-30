@@ -5,10 +5,13 @@ import 'package:carteira_app/conta/saldo_card.dart';
 import 'package:carteira_app/extrato/lancamento_dto.dart';
 import 'package:carteira_app/extrato/lancamento_item.dart';
 import 'package:carteira_app/login/sessao_notifier.dart';
+import 'package:carteira_app/transferencia/transferencia_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carteira_app/rotas/app_router.dart';
 import 'package:go_router/go_router.dart';
+import 'package:carteira_app/transferencia/transferencia_dto.dart';
+import 'package:carteira_app/transferencia/transferencia_service.dart';
 
 // Voltou a ser sem estado: agora ela só desenha o que o contaProvider diz.
 class ContaPage extends ConsumerWidget {
@@ -19,10 +22,13 @@ class ContaPage extends ConsumerWidget {
     // watch = leia agora e redesenhe quando a conta mudar.
     final estado = ref.watch(contaProvider);
     final conta = estado.conta;
-    final erro = estado.erro;
+    // Enquanto o banco não responde, o value é nulo. Aí usamos a lista vazia.
+    final fila = ref.watch(filaProvider).value ?? const <TransferenciaDTO>[];
 
-    // Só dá para transferir com o saldo recém-buscado.
-    final pronto = conta != null && !estado.carregando && erro == null;
+    // O que está na fila já tem destino: não conta como dinheiro livre.
+    final naFila = fila
+        .where((transferencia) => !transferencia.recusada)
+        .fold(0, (total, transferencia) => total + transferencia.centavos);
 
     return Scaffold(
       appBar: AppBar(
@@ -37,19 +43,28 @@ class ContaPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: pronto
+      // Basta ter um saldo, mesmo velho: sem internet, a transferência vai para
+      // a fila. Quem confere o saldo de verdade é a carteira.
+      floatingActionButton: conta != null
           ? FloatingActionButton.extended(
-              onPressed: () => _abrirTransferencia(context, ref, conta.saldo),
+              // Exemplo: R$ 100 de saldo e R$ 30 na fila = R$ 70 livres.
+              onPressed: () =>
+                  _abrirTransferencia(context, ref, conta.saldo - naFila),
               icon: const Icon(Icons.send),
               label: const Text('Transferir'),
             )
           : null,
-      body: _montarCorpo(context, ref, estado),
+      body: _montarCorpo(context, ref, estado, fila),
     );
   }
 
   // Toda tela que busca dados tem três caras: carregando, erro e pronta.
-  Widget _montarCorpo(BuildContext context, WidgetRef ref, ContaState estado) {
+  Widget _montarCorpo(
+    BuildContext context,
+    WidgetRef ref,
+    ContaState estado,
+    List<TransferenciaDTO> fila,
+  ) {
     final conta = estado.conta;
     final erro = estado.erro;
 
@@ -101,23 +116,34 @@ class ContaPage extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: conta.extrato.isEmpty
-              ? const Center(child: Text('Nenhum lançamento ainda'))
-              : RefreshIndicator(
-                  onRefresh: () => ref.read(contaProvider.notifier).carregar(),
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 88),
-                    itemCount: conta.extrato.length,
-                    itemBuilder: (context, indice) {
-                      final lancamento = conta.extrato[indice];
-                      return LancamentoItem(
-                        lancamento: lancamento,
-                        onTap: () => _abrirDetalhe(context, lancamento),
-                      );
-                    },
+          child: RefreshIndicator(
+            onRefresh: () => ref.read(contaProvider.notifier).carregar(),
+            child: ListView(
+              // Deixa puxar mesmo com a lista curta ou vazia.
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [
+                // Primeiro a fila, depois o extrato, na mesma lista.
+                for (final transferencia in fila)
+                  TransferenciaItem(
+                    transferencia: transferencia,
+                    onEsquecer: () => ref
+                        .read(transferenciaServiceProvider)
+                        .esquecer(transferencia),
                   ),
-                ),
+                if (conta.extrato.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: Text('Nenhum lançamento ainda')),
+                  ),
+                for (final lancamento in conta.extrato)
+                  LancamentoItem(
+                    lancamento: lancamento,
+                    onTap: () => _abrirDetalhe(context, lancamento),
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );

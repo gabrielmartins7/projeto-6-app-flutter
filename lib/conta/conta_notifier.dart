@@ -4,6 +4,7 @@ import 'package:carteira_app/conta/conta_service.dart';
 import 'package:carteira_app/login/sessao_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carteira_app/transferencia/transferencia_service.dart';
+import 'package:carteira_app/comum/conexao_provider.dart';
 
 // Os três atributos que viviam na tela, agora juntos num objeto só.
 // Ele não muda: para mudar a tela, criamos outro ContaState.
@@ -29,6 +30,13 @@ class ContaNotifier extends Notifier<ContaState> {
     if (usuarioId == null) {
       return const ContaState(); // ninguém entrou: nada para buscar
     }
+
+    // A última busca falhou e a rede voltou? Tenta de novo sozinho.
+    ref.listen(conexaoProvider, (anterior, atual) {
+      if (atual.value == true && state.erro != null) {
+        carregar();
+      }
+    });
     // Sem await: dispara a busca e já devolve o "carregando".
     _buscar(usuarioId);
     return const ContaState(carregando: true);

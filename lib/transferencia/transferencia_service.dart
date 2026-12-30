@@ -2,6 +2,7 @@ import 'package:carteira_app/comum/api_client.dart';
 import 'package:carteira_app/transferencia/transferencia_dto.dart';
 import 'package:carteira_app/transferencia/transferencia_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:carteira_app/login/sessao_notifier.dart';
 
 class TransferenciaService {
   final ApiClient apiClient;
@@ -48,6 +49,10 @@ class TransferenciaService {
     }
   });
 
+  // A pessoa já leu o motivo da recusa.
+  Future<void> esquecer(TransferenciaDTO transferencia) =>
+      transferenciaRepository.apagar(transferencia.chave);
+
   Future<bool> _enviar(TransferenciaDTO transferencia) async {
     try {
       await apiClient.post(
@@ -83,3 +88,14 @@ final transferenciaServiceProvider = Provider(
     ref.watch(transferenciaRepositoryProvider),
   ),
 );
+
+// A fila de quem está usando o app, sempre atualizada. A tela só olha.
+final filaProvider = StreamProvider<List<TransferenciaDTO>>((ref) {
+  final usuarioId = ref.watch(
+    sessaoProvider.select((sessao) => sessao?.usuarioId),
+  );
+  if (usuarioId == null) {
+    return Stream.value(const []); // ninguém entrou: fila vazia
+  }
+  return ref.watch(transferenciaRepositoryProvider).observar(usuarioId);
+});
