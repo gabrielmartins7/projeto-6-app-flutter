@@ -4,6 +4,7 @@ import 'package:carteira_app/login/sessao_dto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carteira_app/login/sessao_repository.dart';
 import 'package:carteira_app/comum/api_client.dart';
+import 'package:carteira_app/aviso/aviso_service.dart';
 
 // Guarda QUEM está usando o app. É um service do Angular com um signal dentro:
 // "state" é o valor, e trocar o state avisa todo mundo que está olhando.
@@ -66,6 +67,9 @@ class SessaoNotifier extends Notifier<SessaoDTO?> {
 
   // Sair de propósito: somem os tokens e somem os dados.
   Future<void> sair() async {
+    // Antes de tudo: este pedido precisa do token, que some logo abaixo.
+    await ref.read(avisoServiceProvider).esquecer();
+
     final sessao = state; // guarda antes de apagar, para avisar a carteira
     state = null; // primeiro, para nenhuma busca em andamento gravar depois
     // Os três juntos: se um falhar, os outros acontecem do mesmo jeito.

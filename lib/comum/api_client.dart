@@ -53,6 +53,13 @@ class ApiClient {
     ),
   );
 
+  // PUT = "deixe assim". Repetir dá no mesmo, ao contrário do POST.
+  Future<Map<String, dynamic>> put(String caminho) =>
+      _enviar(dio.put<Map<String, dynamic>>(caminho));
+
+  Future<Map<String, dynamic>> delete(String caminho) =>
+      _enviar(dio.delete<Map<String, dynamic>>(caminho));
+
   // Todo pedido passa por aqui: espera a resposta e traduz os erros.
   Future<Map<String, dynamic>> _enviar(
     Future<Response<Map<String, dynamic>>> pedido,
