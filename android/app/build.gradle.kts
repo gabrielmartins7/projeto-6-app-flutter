@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Só liga o Firebase se o arquivo existir. Sem ele, o app compila e roda, mas sem
+// avisos. É o caso de quem baixar o projeto e da esteira da etapa 12.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "io.github.gabrielmartins7.carteira_app"
     compileSdk = flutter.compileSdkVersion

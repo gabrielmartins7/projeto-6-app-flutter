@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuração do Firebase de cada pessoa. O Google não a trata como segredo, mas
+# ela aponta para o MEU projeto, e este repositório é público.
+/android/app/google-services.json
