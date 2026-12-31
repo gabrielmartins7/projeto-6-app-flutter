@@ -1,0 +1,154 @@
+# Esteira (CI) do app. Cada job roda numa máquina Linux nova, apagada no final.
+#
+#   segredos   procura senhas no histórico inteiro
+#   app        formato, análise e testes ──> apk   gera o APK e o deixa para baixar
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Dois pushes seguidos no mesmo PR: cancela a execução antiga e fica só com a nova.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Menor privilégio: a esteira só precisa LER o código.
+permissions:
+  contents: read
+
+env:
+  # A mesma versão da sua máquina. Com outra, o formato e a análise poderiam reclamar de coisas que você não vê.
+  FLUTTER: 3.47.2
+
+# O código comprido depois do @ é o número exato da versão da action, como nos projetos 4 e 5.
+
+jobs:
+  segredos:
+    name: segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar o código e todo o histórico
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # senha apagada no commit seguinte continua no histórico, e continua vazada
+          persist-credentials: false
+
+      # --redact: não escrever no log, que é público, a senha que encontrar.
+      - name: Procurar segredos
+        run: >
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
+
+  app:
+    name: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          cache: true # guarda o Flutter e os pacotes para a próxima vez
+
+      # --enforce-lockfile = exatamente as versões do pubspec.lock. É o "npm ci" daqui.
+      - name: Baixar os pacotes
+        run: flutter pub get --enforce-lockfile
+
+      # Não conserta: só reprova. Para consertar na sua máquina: dart format lib test
+      - name: Conferir o formato
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analisar
+        run: flutter analyze
+
+      - name: Testar
+        run: flutter test
+
+      # O banco_local.g.dart é escrito pelo Drift. Quem muda uma tabela e esquece de gerar de novo deixa os dois
+      # diferentes. Aqui geramos outra vez: se o git enxergar diferença, alguém esqueceu.
+      - name: Conferir o código gerado
+        run: |
+          dart run build_runner build
+          git diff --exit-code -- lib
+
+  apk:
+    name: apk
+    needs: app # só gasta tempo aqui se os testes passarem
+    runs-on: ubuntu-latest # já vem com o SDK do Android
+    timeout-minutes: 30
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar o Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER }}
+          cache: true
+
+      - name: Baixar os pacotes
+        run: flutter pub get --enforce-lockfile
+
+      # Só na main, depois do merge: assim, nenhum PR chega perto da chave.
+      # O segredo passa por "env", e não direto no comando: o log mostraria o comando.
+      - name: Preparar a chave e o Firebase
+        if: github.ref == 'refs/heads/main'
+        env:
+          CHAVE: ${{ secrets.APP_CHAVE_BASE64 }}
+          FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$CHAVE" ]; then
+            echo "$CHAVE" | base64 --decode > "$RUNNER_TEMP/chave.jks"
+            # GITHUB_ENV = as variáveis que os próximos passos vão enxergar.
+            echo "APP_CHAVE_ARQUIVO=$RUNNER_TEMP/chave.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem APP_CHAVE_BASE64: o APK sai com a chave de testes"
+          fi
+          if [ -n "$FIREBASE" ]; then
+            printf '%s' "$FIREBASE" > android/app/google-services.json
+          else
+            echo "::warning::Sem GOOGLE_SERVICES_JSON: o APK sai sem avisos"
+          fi
+
+      # build-number sobe a cada execução. O Android recusa instalar por cima um número menor que o atual.
+      # arm64 = os celulares; x64 = o emulador do seu computador.
+      - name: Gerar o APK
+        env:
+          APP_CHAVE_SENHA: ${{ github.ref == 'refs/heads/main' && secrets.APP_CHAVE_SENHA || '' }}
+        run: >
+          flutter build apk --release
+          --build-number ${{ github.run_number }}
+          --target-platform android-arm64,android-x64
+
+      # Mostra de quem é a assinatura. "Android Debug" = a chave de testes.
+      - name: Conferir a assinatura
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: carteira-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
