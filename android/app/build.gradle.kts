@@ -10,6 +10,16 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// A CHAVE que assina o APK. O Android só deixa um APK atualizar o app instalado se os
+// dois tiverem a mesma assinatura: é o que impede outra pessoa de publicar uma
+// "atualização" falsa. Perdeu a chave? Nunca mais atualiza quem já instalou.
+//
+// Ela fica fora do projeto. Estas variáveis dizem onde está e qual é a senha:
+//   APP_CHAVE_ARQUIVO   C:\Users\voce\.chaves\carteira-app.jks
+//   APP_CHAVE_SENHA     a senha que você escolheu ao criar
+// takeIf = "só se". Na esteira, segredo que não existe chega como texto vazio.
+val chaveArquivo = System.getenv("APP_CHAVE_ARQUIVO")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "io.github.gabrielmartins7.carteira_app"
     compileSdk = flutter.compileSdkVersion
@@ -21,7 +31,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "io.github.gabrielmartins7.carteira_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -35,11 +44,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (chaveArquivo != null) {
+            create("propria") {
+                storeFile = file(chaveArquivo)
+                storePassword = System.getenv("APP_CHAVE_SENHA")
+                keyAlias = "carteira"
+                keyPassword = System.getenv("APP_CHAVE_SENHA")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Sem a chave, usa a de testes, que cada computador cria para si. O APK
+            // funciona, mas não atualiza um que foi gerado em outra máquina.
+            signingConfig = signingConfigs.getByName(if (chaveArquivo != null) "propria" else "debug")
         }
     }
 }
